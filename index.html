@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Do you want to get lunch?</title>
+<style>
+  :root {
+    --bg: #f4f3ee;
+    --surface: #ffffff;
+    --text: #1f1f1d;
+    --muted: #8a897f;
+    --border: rgba(0,0,0,0.12);
+    --success-bg: #e1f5ee;
+    --success-text: #0f6e56;
+    --success-border: #5dcaa5;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  #play {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    min-height: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  #prompt {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0;
+    padding: 44px 24px 0;
+  }
+  #hint {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 10px 0 0;
+  }
+  button {
+    position: absolute;
+    width: 110px;
+    height: 42px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: width .15s, height .15s, font-size .15s, background .2s, color .2s, border-color .2s;
+  }
+  button:hover { background: #f4f3ee; }
+  #yes { left: 36%; top: 56%; }
+  #no  { left: 54%; top: 56%; }
+  button.won {
+    background: var(--success-bg);
+    color: var(--success-text);
+    border-color: var(--success-border);
+  }
+</style>
+</head>
+<body>
+  <div id="play">
+    <p id="prompt">Do you want to get lunch?</p>
+    <p id="hint">go on, pick one</p>
+    <button id="yes">Yes</button>
+    <button id="no">No</button>
+  </div>
+
+<script>
+(function () {
+  var play = document.getElementById('play');
+  var yes = document.getElementById('yes');
+  var no = document.getElementById('no');
+  var hint = document.getElementById('hint');
+  var prompt = document.getElementById('prompt');
+
+  var yesDodges = 0;
+  var elusivePhase = 6;
+  var yesMaxDodges = 13;
+  var noDodges = 0;
+  var caught = false;
+
+  var taunts = ['nope', 'too slow', 'nice try', 'not today', 'catch me', 'so close', 'hah', 'keep up'];
+
+  function place(btn, weak) {
+    var pad = 10;
+    var maxLeft = play.clientWidth - btn.offsetWidth - pad;
+    var maxTop = play.clientHeight - btn.offsetHeight - pad;
+    var minTop = 100;
+    var left, top;
+    if (weak != null) {
+      var cl = parseFloat(btn.style.left) || (maxLeft / 2);
+      var ct = parseFloat(btn.style.top) || (maxTop / 2);
+      left = cl + (Math.random() - 0.5) * weak;
+      top = ct + (Math.random() - 0.5) * weak;
+    } else {
+      left = pad + Math.random() * (maxLeft - pad);
+      top = minTop + Math.random() * (maxTop - minTop);
+    }
+    left = Math.max(pad, Math.min(maxLeft, left));
+    top = Math.max(minTop, Math.min(maxTop, top));
+    btn.style.left = left + 'px';
+    btn.style.top = top + 'px';
+  }
+
+  function yesFlee() {
+    if (caught) return;
+    if (yesDodges >= yesMaxDodges) {
+      hint.textContent = "the Yes button gave up. go for it.";
+      return;
+    }
+    yesDodges++;
+    if (yesDodges <= elusivePhase) {
+      place(yes, null);
+      if (yesDodges === 3) hint.textContent = "the Yes button is feeling spry";
+    } else {
+      var g = yesDodges - elusivePhase;
+      yes.style.width = (110 + g * 18) + 'px';
+      yes.style.height = (42 + g * 7) + 'px';
+      yes.style.fontSize = (16 + g * 1.8) + 'px';
+      place(yes, 240 - g * 38);
+      if (g === 1) hint.textContent = "it's starting to tire out...";
+    }
+    if (yesDodges >= yesMaxDodges) hint.textContent = "the Yes button gave up. go for it.";
+  }
+
+  function noFlee() {
+    noDodges++;
+    place(no, null);
+    no.textContent = noDodges >= 6 ? taunts[Math.floor(Math.random() * taunts.length)] : 'No';
+  }
+
+  yes.addEventListener('mouseenter', yesFlee);
+  yes.addEventListener('click', function () {
+    if (yesDodges < yesMaxDodges) { yesFlee(); return; }
+    caught = true;
+    prompt.textContent = "Great. Lunch it is.";
+    hint.textContent = "the No button is still running, by the way";
+    yes.textContent = "Yes!";
+    yes.classList.add('won');
+  });
+
+  no.addEventListener('mouseenter', noFlee);
+  no.addEventListener('mousedown', function (e) { e.preventDefault(); noFlee(); });
+  no.addEventListener('touchstart', function (e) { e.preventDefault(); noFlee(); }, { passive: false });
+})();
+</script>
+</body>
+</html>
